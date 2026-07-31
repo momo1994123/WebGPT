@@ -1,0 +1,100 @@
+name: Build unsigned IPA for TrollStore
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_url:
+        description: "App 启动后打开的网址"
+        required: true
+        default: "https://chatgpt.com/"
+        type: string
+      app_name:
+        description: "桌面显示名称"
+        required: true
+        default: "WebGPT"
+        type: string
+      bundle_id:
+        description: "Bundle ID，只能用字母、数字、点和短横线"
+        required: true
+        default: "com.local.webgpt"
+        type: string
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+      START_URL: ${{ inputs.start_url }}
+      APP_NAME: ${{ inputs.app_name }}
+      BUNDLE_ID: ${{ inputs.bundle_id }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$BUNDLE_ID" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]]; then
+            echo "Invalid bundle ID: $BUNDLE_ID"
+            exit 1
+          fi
+          python3 scripts/configure.py
+
+      - name: Install build tools
+        shell: bash
+        run: brew install xcodegen xcbeautify
+
+      - name: Generate Xcode project
+        shell: bash
+        run: xcodegen generate
+
+      - name: Build unsigned app
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -o pipefail
+          xcodebuild \
+            -project WebGPT.xcodeproj \
+            -scheme WebGPT \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$PWD/build/DerivedData" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build | xcbeautify
+
+      - name: Package IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="$(find "$PWD/build/DerivedData/Build/Products/Release-iphoneos" -maxdepth 1 -type d -name '*.app' | head -n 1)"
+          if [[ -z "$APP_PATH" ]]; then
+            echo "No .app found"
+            exit 1
+          fi
+
+          rm -rf Payload output
+          mkdir -p Payload output
+          cp -R "$APP_PATH" Payload/
+
+          SAFE_NAME="$(printf '%s' "$APP_NAME" | tr -cs 'A-Za-z0-9._-' '_')"
+          IPA_PATH="$PWD/output/${SAFE_NAME}.ipa"
+          ditto -c -k --sequesterRsrc --keepParent Payload "$IPA_PATH"
+
+          echo "Built: $IPA_PATH"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: TrollStore-IPA
+          path: output/*.ipa
+          if-no-files-found: error
+          retention-days: 14

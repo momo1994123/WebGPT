@@ -1,0 +1,42 @@
+name: WebGPT
+options:
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "14.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "14.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_BITCODE: NO
+    SWIFT_STRICT_CONCURRENCY: minimal
+
+schemes:
+  WebGPT:
+    build:
+      targets:
+        WebGPT: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+
+targets:
+  WebGPT:
+    type: application
+    platform: iOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: WebGPT
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.webgpt
+        PRODUCT_NAME: WebGPT
+        INFOPLIST_FILE: WebGPT/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        DEVELOPMENT_TEAM: ""
