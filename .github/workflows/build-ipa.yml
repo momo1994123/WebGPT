@@ -45,9 +45,15 @@ jobs:
           fi
           python3 scripts/configure.py
 
-      - name: Install build tools
+      - name: Install XcodeGen (prebuilt)
         shell: bash
-        run: brew install xcodegen xcbeautify
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip" -o /tmp/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp/xg
+          XCG_BIN="$(find /tmp/xg -type f -name xcodegen | head -n 1)"
+          chmod +x "$XCG_BIN"
+          echo "$(dirname "$XCG_BIN")" >> "$GITHUB_PATH"
 
       - name: Generate Xcode project
         shell: bash
@@ -57,7 +63,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          set -o pipefail
           xcodebuild \
             -project WebGPT.xcodeproj \
             -scheme WebGPT \
@@ -68,7 +73,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            clean build | xcbeautify
+            clean build
 
       - name: Package IPA
         shell: bash
