@@ -7,7 +7,7 @@ enum AppConfig {
     static let enableWebInspector = false
 
     static var startURL: URL {
-        let fallback = "https://chatgpt.com/"
+        let fallback = "https://muse.ai/"
         let value = Bundle.main.object(forInfoDictionaryKey: "StartURL") as? String ?? fallback
 
         guard let url = URL(string: value),
@@ -24,8 +24,12 @@ enum AppConfig {
 
     /// 当上面的开关设为 true 时，这些域名仍留在 App 内。
     static let internalDomainSuffixes: Set<String> = [
-        "chatgpt.com",
-        "openai.com",
+        "muse.ai",
+        "meta.ai",
+        "meta.com",
+        "facebook.com",
+        "fbcdn.net",
+        "instagram.com",
         "auth0.com",
         "google.com",
         "googleusercontent.com",
